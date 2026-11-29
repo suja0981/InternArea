@@ -1,5 +1,5 @@
 import axios from "axios";
-import { User, Lock, Shield, ArrowLeft } from "lucide-react";
+import { User, Lock, Shield, ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { useRouter } from "next/router";
 import React, { useEffect, useState } from "react";
 import { toast } from "react-toastify";
@@ -11,17 +11,17 @@ const AdminLogin = () => {
     username: "",
     password: "",
   });
+  const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
 
-  // Redirect if already logged in
   useEffect(() => {
-    if (typeof window !== 'undefined' && localStorage.getItem('adminToken')) {
+    if (typeof window !== "undefined" && localStorage.getItem("adminToken")) {
       router.push("/adminpanel");
     }
   }, [router]);
 
-  const handleChange = (e: any) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
@@ -41,8 +41,8 @@ const AdminLogin = () => {
         `${process.env.NEXT_PUBLIC_API_URL}/api/admin/adminlogin`,
         formData
       );
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('adminToken', res.data.token);
+      if (typeof window !== "undefined") {
+        localStorage.setItem("adminToken", res.data.token);
       }
       toast.success("Welcome back, Administrator!");
       router.push("/adminpanel");
@@ -57,62 +57,61 @@ const AdminLogin = () => {
   return (
     <>
       <Head>
-        <title>Admin Portal — InternArea</title>
+        <title>Admin Portal | InternArea</title>
       </Head>
 
-      <div style={{
-        minHeight: "100vh",
-        background: "var(--color-neutral-950)",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "center",
-        padding: "40px 16px",
-        position: "relative",
-        overflow: "hidden"
-      }}>
-        {/* Glow orb */}
-        <div style={{ position: "absolute", top: -100, left: "50%", transform: "translateX(-50%)", width: 500, height: 500, borderRadius: "50%", background: "var(--color-brand-900)", opacity: 0.3, filter: "blur(120px)", pointerEvents: "none" }} />
-
-        <div style={{ maxWidth: 420, width: "100%", margin: "0 auto", position: "relative", zIndex: 1 }}>
-          
-          {/* Header */}
-          <div style={{ textAlign: "center", marginBottom: 32 }}>
-            <div style={{
-              width: 56, height: 56,
-              borderRadius: "var(--radius-lg)",
-              background: "rgba(255,255,255,0.08)",
-              border: "1px solid rgba(255,255,255,0.12)",
-              color: "var(--color-brand-400)",
-              display: "flex", alignItems: "center", justifyContent: "center",
-              margin: "0 auto 16px"
-            }}>
+      <main
+        style={{
+          minHeight: "100dvh",
+          background: "var(--color-neutral-950)",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+          padding: "40px 16px",
+          position: "relative",
+        }}
+      >
+        <div style={{ maxWidth: 430, width: "100%", margin: "0 auto", position: "relative", zIndex: 1 }}>
+          <div style={{ textAlign: "center", marginBottom: 28 }}>
+            <div
+              style={{
+                width: 58,
+                height: 58,
+                borderRadius: "var(--radius-lg)",
+                background: "var(--color-surface-dark-soft)",
+                border: "1px solid var(--border-dark-strong)",
+                color: "var(--color-brand-400)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                margin: "0 auto 16px",
+              }}
+            >
               <Shield size={28} />
             </div>
-            <h1 style={{ fontSize: "var(--text-2xl)", fontWeight: 800, color: "#fff", marginBottom: 6 }}>
+            <h1 style={{ fontSize: "var(--text-2xl)", fontWeight: 800, color: "var(--color-on-dark)", marginBottom: 6 }}>
               Administrator Portal
             </h1>
-            <p style={{ fontSize: "var(--text-sm)", color: "var(--color-neutral-400)", lineHeight: 1.5 }}>
-              Sign in with authorized administrative credentials to manage opportunities and users.
+            <p style={{ fontSize: "var(--text-sm)", color: "var(--color-neutral-400)", lineHeight: 1.55, margin: 0 }}>
+              Sign in with authorized credentials to manage vacancies, applicants, and users.
             </p>
           </div>
 
-          <div style={{
-            background: "rgba(255,255,255,0.04)",
-            border: "1px solid rgba(255,255,255,0.1)",
-            borderRadius: "var(--radius-xl)",
-            padding: "32px 28px",
-            boxShadow: "var(--shadow-2xl)",
-            backdropFilter: "blur(12px)"
-          }}>
-            <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          <div
+            style={{
+              background: "var(--color-surface-dark-card)",
+              border: "1px solid var(--border-dark-strong)",
+              borderRadius: "var(--radius-xl)",
+              padding: "32px 28px",
+            }}
+          >
+            <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 18 }}>
               <div>
-                <label htmlFor="username" style={{ display: "block", fontSize: "var(--text-xs)", fontWeight: 600, color: "var(--color-neutral-300)", marginBottom: 6 }}>
+                <label htmlFor="username" style={{ display: "block", fontSize: "var(--text-xs)", fontWeight: 700, color: "var(--color-neutral-200)", marginBottom: 6 }}>
                   Admin Username
                 </label>
                 <div style={{ position: "relative" }}>
-                  <div style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--color-neutral-400)" }}>
-                    <User size={16} />
-                  </div>
+                  <User size={16} style={{ position: "absolute", left: 13, top: "50%", transform: "translateY(-50%)", color: "var(--color-neutral-400)" }} />
                   <input
                     id="username"
                     name="username"
@@ -123,66 +122,81 @@ const AdminLogin = () => {
                     placeholder="Enter admin username"
                     style={{
                       width: "100%",
-                      padding: "11px 14px 11px 38px",
-                      background: "rgba(255,255,255,0.06)",
-                      border: "1px solid rgba(255,255,255,0.14)",
+                      minHeight: 44,
+                      padding: "11px 14px 11px 40px",
+                      background: "var(--color-neutral-950)",
+                      border: "1px solid var(--border-dark-strong)",
                       borderRadius: "var(--radius-md)",
-                      color: "#fff",
+                      color: "var(--color-on-dark)",
                       fontSize: "var(--text-sm)",
-                      outline: "none"
                     }}
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="password" style={{ display: "block", fontSize: "var(--text-xs)", fontWeight: 600, color: "var(--color-neutral-300)", marginBottom: 6 }}>
+                <label htmlFor="password" style={{ display: "block", fontSize: "var(--text-xs)", fontWeight: 700, color: "var(--color-neutral-200)", marginBottom: 6 }}>
                   Password
                 </label>
                 <div style={{ position: "relative" }}>
-                  <div style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--color-neutral-400)" }}>
-                    <Lock size={16} />
-                  </div>
+                  <Lock size={16} style={{ position: "absolute", left: 13, top: "50%", transform: "translateY(-50%)", color: "var(--color-neutral-400)" }} />
                   <input
                     id="password"
                     name="password"
-                    type="password"
+                    type={showPassword ? "text" : "password"}
                     required
                     value={formData.password}
                     onChange={handleChange}
                     placeholder="Enter admin password"
                     style={{
                       width: "100%",
-                      padding: "11px 14px 11px 38px",
-                      background: "rgba(255,255,255,0.06)",
-                      border: "1px solid rgba(255,255,255,0.14)",
+                      minHeight: 44,
+                      padding: "11px 44px 11px 40px",
+                      background: "var(--color-neutral-950)",
+                      border: "1px solid var(--border-dark-strong)",
                       borderRadius: "var(--radius-md)",
-                      color: "#fff",
+                      color: "var(--color-on-dark)",
                       fontSize: "var(--text-sm)",
-                      outline: "none"
                     }}
                   />
+                  <button
+                    type="button"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    onClick={() => setShowPassword(!showPassword)}
+                    style={{
+                      position: "absolute",
+                      right: 6,
+                      top: "50%",
+                      transform: "translateY(-50%)",
+                      width: 34,
+                      height: 34,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      background: "none",
+                      border: "none",
+                      color: "var(--color-neutral-400)",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
                 </div>
               </div>
 
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="btn btn-primary"
-                style={{ width: "100%", padding: "12px 0", marginTop: 6 }}
-              >
-                {isLoading ? 'Authenticating...' : 'Sign In to Dashboard →'}
+              <button type="submit" disabled={isLoading} className="btn btn-primary" style={{ width: "100%", marginTop: 6 }}>
+                {isLoading ? "Authenticating…" : "Sign in to dashboard"}
               </button>
 
               <div style={{ textAlign: "center", marginTop: 4 }}>
-                <Link href="/" style={{ fontSize: "var(--text-xs)", color: "var(--color-neutral-400)", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                <Link href="/" style={{ fontSize: "var(--text-xs)", color: "var(--color-neutral-300)", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 5 }}>
                   <ArrowLeft size={13} /> Return to Main Website
                 </Link>
               </div>
             </form>
           </div>
         </div>
-      </div>
+      </main>
     </>
   );
 };

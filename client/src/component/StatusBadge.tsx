@@ -28,14 +28,14 @@ const STATUS_MAP: Record<string, { label: string; className: string }> = {
 export default function StatusBadge({ status, size = "md" }: StatusBadgeProps) {
   const key = (status || "").toLowerCase();
   const config = STATUS_MAP[key] ?? {
-    label: status ? status.charAt(0).toUpperCase() + status.slice(1) : "Unknown",
+    label: status ? status.charAt(0).toUpperCase() + status.slice(1) : "Pending",
     className: "badge badge-pending",
   };
 
   return (
     <span
       className={config.className}
-      style={size === "sm" ? { fontSize: "0.7rem", padding: "2px 8px" } : {}}
+      style={size === "sm" ? { fontSize: "0.7rem", padding: "2px 8px" } : undefined}
     >
       {config.label}
     </span>

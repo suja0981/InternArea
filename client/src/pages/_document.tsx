@@ -2,17 +2,15 @@ import { Html, Head, Main, NextScript } from "next/document";
 
 export default function Document() {
   return (
-    <Html lang="en">
+    <Html lang="en" className="overflow-x-clip">
       <Head>
-        <meta name="description" content="InternArea — Find the right job. Build your career. Discover jobs and internships from verified companies." />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
-          rel="stylesheet"
+        <meta name="theme-color" content="#2563EB" />
+        <meta
+          name="description"
+          content="InternArea: Find the right job. Build your career. Discover verified jobs, internships, ATS resume builder, and community insights."
         />
       </Head>
-      <body className="antialiased">
+      <body className="antialiased overflow-x-clip">
         <Main />
         <NextScript />
       </body>

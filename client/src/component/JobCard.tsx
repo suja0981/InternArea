@@ -23,237 +23,390 @@ export interface JobCardProps {
   isSaved?: boolean;
 }
 
-function CompanyLogo({ company }: { company: string }) {
-  const colors = [
-    ["#EA4335","#FBBC04","#34A853","#4285F4"], // Google-like
-    ["#F05A28", "#F05A28"],                     // orange
-    ["#7B2FBE", "#7B2FBE"],                     // purple
-    ["#1DA462", "#1DA462"],                     // green
-    ["#2563EB", "#2563EB"],                     // blue
-  ];
-  const idx = company.charCodeAt(0) % colors.length;
-  const palette = colors[idx];
+const COMPANY_PALETTES = [
+  { bg: "var(--color-brand-50)",   text: "var(--color-brand-900)",   border: "var(--color-brand-200)" },
+  { bg: "var(--color-accent-50)",  text: "var(--color-accent-600)",  border: "var(--color-accent-200)" },
+  { bg: "var(--color-success-50)", text: "var(--color-success-700)", border: "var(--color-success-200)" },
+  { bg: "var(--color-info-100)",   text: "var(--color-info-700)",    border: "var(--color-info-200)" },
+  { bg: "var(--color-neutral-100)",text: "var(--color-neutral-900)", border: "var(--border-default)" },
+];
 
-  if (palette.length === 4) {
-    return (
-      <div style={{ width: 36, height: 36, borderRadius: "var(--radius-sm)", overflow: "hidden", display: "grid", gridTemplateColumns: "1fr 1fr", flexShrink: 0 }}>
-        {palette.map((c, i) => <div key={i} style={{ background: c }} />)}
-      </div>
-    );
-  }
+function CompanyLogo({ company, size = 40 }: { company: string; size?: number }) {
+  const safeName = (company || "I").trim();
+  const idx = safeName.charCodeAt(0) % COMPANY_PALETTES.length;
+  const palette = COMPANY_PALETTES[idx];
+
   return (
-    <div style={{
-      width: 36, height: 36,
-      borderRadius: "var(--radius-sm)",
-      background: palette[0],
-      display: "flex", alignItems: "center", justifyContent: "center",
-      flexShrink: 0, color: "#fff", fontWeight: 700, fontSize: 16,
-    }}>
-      {company.charAt(0).toUpperCase()}
+    <div
+      aria-hidden="true"
+      style={{
+        width: size,
+        height: size,
+        borderRadius: "var(--radius-md)",
+        background: palette.bg,
+        border: `1px solid ${palette.border}`,
+        color: palette.text,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        flexShrink: 0,
+        fontWeight: 800,
+        fontSize: Math.round(size * 0.44),
+        letterSpacing: "-0.02em",
+      }}
+    >
+      {safeName.charAt(0).toUpperCase()}
     </div>
   );
 }
 
-function MetaTag({ label }: { label: string }) {
+function MetaTag({ label, brand }: { label: string; brand?: boolean }) {
   return (
-    <span className="tag-neutral" style={{
-      display: "inline-flex", alignItems: "center",
-      padding: "3px 10px",
-      fontSize: "var(--text-xs)", fontWeight: 500,
-      borderRadius: "var(--radius-full)",
-      background: "var(--color-neutral-100)",
-      color: "var(--color-neutral-700)",
-      border: "1px solid var(--border-default)",
-    }}>
+    <span
+      className={brand ? "tag" : "tag-neutral"}
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        padding: "3px 10px",
+        fontSize: "var(--text-xs)",
+        fontWeight: 600,
+        borderRadius: "var(--radius-full)",
+        border: "1px solid",
+        borderColor: brand ? "var(--color-brand-200)" : "var(--border-default)",
+        background: brand ? "var(--color-brand-50)" : "var(--color-neutral-50)",
+        color: brand ? "var(--color-brand-900)" : "var(--color-neutral-700)",
+        whiteSpace: "nowrap",
+      }}
+    >
       {label}
     </span>
   );
 }
 
-// ─── DEFAULT CARD ──────────────────────────────────────────────────
 function DefaultCard({ job }: { job: JobCardProps }) {
-  const detailHref = job.detailPath || `/${job.jobType === "Internship" ? "detailinternship" : "detailjob"}/${job._id}`;
+  const detailHref =
+    job.detailPath ||
+    `/${job.jobType === "Internship" ? "detailinternship" : "detailjob"}/${job._id}`;
   const compensation = job.ctc || job.stipend || null;
 
   return (
-    <div className="card" style={{ padding: "20px", display: "flex", flexDirection: "column", gap: 14, height: "100%" }}>
-      {/* Header */}
+    <article
+      className="card"
+      style={{
+        padding: "20px",
+        display: "flex",
+        flexDirection: "column",
+        gap: 14,
+        height: "100%",
+      }}
+    >
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <CompanyLogo company={job.company} />
-          <div>
-            <div style={{ fontWeight: 600, fontSize: "var(--text-sm)", color: "var(--color-neutral-900)", lineHeight: 1.3 }}>{job.title}</div>
-            <div style={{ fontSize: "var(--text-xs)", color: "var(--color-neutral-500)", marginTop: 2 }}>{job.company}</div>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+          <CompanyLogo company={job.company} size={42} />
+          <div style={{ minWidth: 0 }}>
+            <h3
+              style={{
+                fontWeight: 700,
+                fontSize: "var(--text-sm)",
+                color: "var(--color-neutral-950)",
+                lineHeight: 1.35,
+                margin: 0,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                display: "-webkit-box",
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: "vertical",
+              }}
+            >
+              {job.title}
+            </h3>
+            <div style={{ fontSize: "var(--text-xs)", color: "var(--color-neutral-500)", fontWeight: 500, marginTop: 2 }}>
+              {job.company}
+            </div>
           </div>
         </div>
         {job.onSave && (
           <button
-            onClick={e => { e.preventDefault(); job.onSave?.(); }}
-            style={{ background: "none", border: "none", cursor: "pointer", color: job.isSaved ? "var(--color-brand-900)" : "var(--color-neutral-400)", padding: 4, flexShrink: 0 }}
-            aria-label="Save job"
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              job.onSave?.();
+            }}
+            style={{
+              background: "transparent",
+              border: "none",
+              cursor: "pointer",
+              color: job.isSaved ? "var(--color-brand-700)" : "var(--color-neutral-400)",
+              minWidth: 36,
+              minHeight: 36,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              borderRadius: "var(--radius-sm)",
+              flexShrink: 0,
+            }}
+            aria-label={job.isSaved ? "Remove saved job" : "Save job"}
           >
             <Bookmark size={16} fill={job.isSaved ? "currentColor" : "none"} />
           </button>
         )}
       </div>
 
-      {/* Location / Work Mode */}
-      <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
         {job.location && (
-          <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: "var(--text-xs)", color: "var(--color-neutral-500)" }}>
-            <MapPin size={12} /> {job.location}
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--text-xs)", color: "var(--color-neutral-600)" }}>
+            <MapPin size={13} color="var(--color-neutral-400)" /> {job.location}
           </span>
         )}
         {job.workMode && (
-          <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: "var(--text-xs)", color: "var(--color-neutral-500)" }}>
-            <Wifi size={12} /> {job.workMode}
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--text-xs)", color: "var(--color-neutral-600)" }}>
+            <Wifi size={13} color="var(--color-neutral-400)" /> {job.workMode}
           </span>
         )}
       </div>
 
-      {/* Tags */}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-        {job.jobType && <MetaTag label={job.jobType} />}
+        {job.jobType && <MetaTag label={job.jobType} brand={job.jobType === "Internship"} />}
         {job.duration && <MetaTag label={job.duration} />}
         {job.category && <MetaTag label={job.category} />}
       </div>
 
-      {/* Compensation */}
       {compensation && (
-        <div style={{ fontWeight: 600, fontSize: "var(--text-sm)", color: "var(--color-neutral-800)" }}>
+        <div
+          className="tabular-nums"
+          style={{
+            fontWeight: 700,
+            fontSize: "var(--text-sm)",
+            color: "var(--color-neutral-900)",
+          }}
+        >
           {compensation}
         </div>
       )}
 
-      {/* CTA */}
-      <div style={{ marginTop: "auto", paddingTop: 8, borderTop: "1px solid var(--border-subtle)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+      <div
+        style={{
+          marginTop: "auto",
+          paddingTop: 12,
+          borderTop: "1px solid var(--border-subtle)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 8,
+        }}
+      >
         <Link
           href={detailHref}
-          style={{ fontSize: "var(--text-sm)", fontWeight: 600, color: "var(--color-brand-900)", textDecoration: "none", display: "flex", alignItems: "center", gap: 4 }}
-          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.gap = "8px"; }}
-          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.gap = "4px"; }}
+          style={{
+            fontSize: "var(--text-sm)",
+            fontWeight: 700,
+            color: "var(--color-brand-900)",
+            textDecoration: "none",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 5,
+            minHeight: 36,
+          }}
         >
-          Apply Now <ArrowRight size={14} />
+          Apply now <ArrowRight size={14} />
         </Link>
         {job.postedAt && (
           <span style={{ fontSize: "var(--text-xs)", color: "var(--color-neutral-400)", display: "flex", alignItems: "center", gap: 4 }}>
-            <Clock size={11} /> {job.postedAt}
+            <Clock size={12} /> {job.postedAt}
           </span>
         )}
       </div>
-    </div>
+    </article>
   );
 }
 
-// ─── COMPACT CARD (list row) ────────────────────────────────────────
 function CompactCard({ job }: { job: JobCardProps }) {
-  const detailHref = job.detailPath || `/${job.jobType === "Internship" ? "detailinternship" : "detailjob"}/${job._id}`;
+  const detailHref =
+    job.detailPath ||
+    `/${job.jobType === "Internship" ? "detailinternship" : "detailjob"}/${job._id}`;
   const compensation = job.ctc || job.stipend || null;
 
   return (
-    <div className="card" style={{ padding: "14px 20px", display: "flex", alignItems: "center", gap: 14 }}>
-      <CompanyLogo company={job.company} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontWeight: 600, fontSize: "var(--text-sm)", color: "var(--color-neutral-900)" }}>{job.title}</div>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 4, flexWrap: "wrap" }}>
-          <span style={{ fontSize: "var(--text-xs)", color: "var(--color-neutral-500)" }}>{job.company}</span>
-          {job.location && <span style={{ fontSize: "var(--text-xs)", color: "var(--color-neutral-400)", display: "flex", alignItems: "center", gap: 3 }}><MapPin size={10} />{job.location}</span>}
-          {job.workMode && <span style={{ fontSize: "var(--text-xs)", color: "var(--color-neutral-400)" }}>{job.workMode}</span>}
+    <article
+      className="card"
+      style={{
+        padding: "16px 20px",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 16,
+        flexWrap: "wrap",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: 14, flex: "1 1 260px", minWidth: 0 }}>
+        <CompanyLogo company={job.company} size={44} />
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <Link
+            href={detailHref}
+            style={{
+              fontWeight: 700,
+              fontSize: "var(--text-md)",
+              color: "var(--color-neutral-950)",
+              textDecoration: "none",
+              display: "block",
+              lineHeight: 1.3,
+            }}
+          >
+            {job.title}
+          </Link>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 4, flexWrap: "wrap" }}>
+            <span style={{ fontSize: "var(--text-xs)", fontWeight: 600, color: "var(--color-neutral-700)" }}>
+              {job.company}
+            </span>
+            {job.location && (
+              <span style={{ fontSize: "var(--text-xs)", color: "var(--color-neutral-500)", display: "inline-flex", alignItems: "center", gap: 3 }}>
+                <MapPin size={11} /> {job.location}
+              </span>
+            )}
+            {job.workMode && (
+              <span style={{ fontSize: "var(--text-xs)", color: "var(--color-neutral-500)" }}>
+                {job.workMode}
+              </span>
+            )}
+          </div>
         </div>
       </div>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, justifyContent: "flex-end" }}>
-        {job.jobType && <MetaTag label={job.jobType} />}
-        {job.duration && <MetaTag label={job.duration} />}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+          {job.jobType && <MetaTag label={job.jobType} brand={job.jobType === "Internship"} />}
+          {job.duration && <MetaTag label={job.duration} />}
+          {job.category && <MetaTag label={job.category} />}
+        </div>
+
+        {compensation && (
+          <div
+            className="tabular-nums"
+            style={{
+              fontWeight: 700,
+              fontSize: "var(--text-sm)",
+              color: "var(--color-neutral-900)",
+              whiteSpace: "nowrap",
+              minWidth: 96,
+              textAlign: "right",
+            }}
+          >
+            {compensation}
+          </div>
+        )}
+
+        <Link href={detailHref} className="btn btn-secondary btn-sm" style={{ flexShrink: 0 }}>
+          Apply <ArrowRight size={13} />
+        </Link>
       </div>
-      {compensation && (
-        <div style={{ fontWeight: 600, fontSize: "var(--text-sm)", color: "var(--color-neutral-800)", whiteSpace: "nowrap", minWidth: 100, textAlign: "right" }}>{compensation}</div>
-      )}
-      <Link href={detailHref} className="btn btn-secondary btn-sm" style={{ flexShrink: 0 }}>
-        Apply →
-      </Link>
-    </div>
+    </article>
   );
 }
 
-// ─── FEATURED CARD ──────────────────────────────────────────────────
 function FeaturedCard({ job }: { job: JobCardProps }) {
-  const detailHref = job.detailPath || `/${job.jobType === "Internship" ? "detailinternship" : "detailjob"}/${job._id}`;
+  const detailHref =
+    job.detailPath ||
+    `/${job.jobType === "Internship" ? "detailinternship" : "detailjob"}/${job._id}`;
   const compensation = job.ctc || job.stipend || null;
 
   return (
-    <div className="card-featured" style={{ padding: "24px", position: "relative", overflow: "hidden" }}>
-      {/* Featured Badge */}
+    <article className="card-featured" style={{ padding: "24px", position: "relative", overflow: "hidden" }}>
       <div style={{ position: "absolute", top: 16, right: 16 }}>
-        <span style={{ display: "flex", alignItems: "center", gap: 4, padding: "3px 10px", borderRadius: "var(--radius-full)", background: "var(--color-accent-500)", color: "var(--color-neutral-950)", fontSize: "var(--text-xs)", fontWeight: 700 }}>
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 4,
+            padding: "4px 10px",
+            borderRadius: "var(--radius-full)",
+            background: "var(--color-accent-600)",
+            color: "var(--color-on-primary)",
+            fontSize: "var(--text-xs)",
+            fontWeight: 700,
+          }}
+        >
           <Star size={10} fill="currentColor" /> Featured
         </span>
       </div>
 
-      {/* Decorative circle */}
-      <div style={{ position: "absolute", right: -20, bottom: -30, width: 120, height: 120, borderRadius: "50%", background: "rgba(255,255,255,0.04)" }} />
-
       <div style={{ display: "flex", alignItems: "flex-start", gap: 14, marginBottom: 14 }}>
-        <div style={{ width: 44, height: 44, borderRadius: "var(--radius-sm)", background: "rgba(255,255,255,0.12)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, color: "#fff", fontWeight: 700, fontSize: 18 }}>
+        <div
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: "var(--radius-md)",
+            background: "var(--color-surface-dark-mid)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            flexShrink: 0,
+            color: "var(--color-on-dark)",
+            fontWeight: 800,
+            fontSize: 18,
+          }}
+        >
           {job.company.charAt(0)}
         </div>
         <div>
-          <div style={{ fontWeight: 700, fontSize: "var(--text-md)", color: "#fff" }}>{job.title}</div>
-          <div style={{ fontSize: "var(--text-sm)", color: "rgba(255,255,255,0.6)", marginTop: 2 }}>{job.company}</div>
+          <div style={{ fontWeight: 700, fontSize: "var(--text-md)", color: "var(--color-on-dark)" }}>{job.title}</div>
+          <div style={{ fontSize: "var(--text-sm)", color: "var(--color-on-dark-muted)", marginTop: 2 }}>{job.company}</div>
         </div>
       </div>
 
       <div style={{ display: "flex", gap: 16, marginBottom: 14, flexWrap: "wrap" }}>
-        {job.location && <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: "var(--text-xs)", color: "rgba(255,255,255,0.6)" }}><MapPin size={11} /> {job.location}</span>}
-        {job.workMode && <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: "var(--text-xs)", color: "rgba(255,255,255,0.6)" }}><Wifi size={11} /> {job.workMode}</span>}
+        {job.location && <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: "var(--text-xs)", color: "var(--color-on-dark-muted)" }}><MapPin size={11} /> {job.location}</span>}
+        {job.workMode && <span style={{ display: "flex", alignItems: "center", gap: 4, fontSize: "var(--text-xs)", color: "var(--color-on-dark-muted)" }}><Wifi size={11} /> {job.workMode}</span>}
       </div>
 
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14 }}>
         {[job.jobType, job.duration].filter(Boolean).map((tag, i) => (
-          <span key={i} style={{ padding: "3px 10px", borderRadius: "var(--radius-full)", background: "rgba(255,255,255,0.12)", color: "rgba(255,255,255,0.8)", fontSize: "var(--text-xs)", fontWeight: 500 }}>{tag}</span>
+          <span key={i} style={{ padding: "3px 10px", borderRadius: "var(--radius-full)", background: "var(--color-surface-dark-soft)", color: "var(--color-on-dark)", fontSize: "var(--text-xs)", fontWeight: 600 }}>{tag}</span>
         ))}
       </div>
 
       {job.aboutJob && (
-        <p style={{ fontSize: "var(--text-sm)", color: "rgba(255,255,255,0.65)", lineHeight: 1.6, marginBottom: 14, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+        <p style={{ fontSize: "var(--text-sm)", color: "var(--color-on-dark-muted)", lineHeight: 1.6, marginBottom: 14, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
           {job.aboutJob}
         </p>
       )}
 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "auto" }}>
-        {compensation && <span style={{ fontWeight: 700, fontSize: "var(--text-md)", color: "#fff" }}>{compensation}</span>}
-        <Link href={detailHref} className="btn btn-accent btn-sm">
-          Apply Now →
+        {compensation && <span className="tabular-nums" style={{ fontWeight: 700, fontSize: "var(--text-md)", color: "var(--color-on-dark)" }}>{compensation}</span>}
+        <Link href={detailHref} className="btn btn-primary btn-sm">
+          Apply now <ArrowRight size={13} />
         </Link>
       </div>
-    </div>
+    </article>
   );
 }
 
-// ─── APPLIED CARD ───────────────────────────────────────────────────
 function AppliedCard({ job }: { job: JobCardProps }) {
   const detailHref = job.detailPath || `/detailapplication/${job._id}`;
   const compensation = job.ctc || job.stipend || null;
 
   return (
-    <div className="card" style={{ padding: "18px 20px", display: "flex", alignItems: "center", gap: 14 }}>
-      <CompanyLogo company={job.company} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontWeight: 600, fontSize: "var(--text-sm)", color: "var(--color-neutral-900)" }}>{job.title}</div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
-          <span style={{ fontSize: "var(--text-xs)", color: "var(--color-neutral-500)" }}>{job.company}</span>
-          {job.location && <span style={{ fontSize: "var(--text-xs)", color: "var(--color-neutral-400)" }}>· {job.location}</span>}
-          {compensation && <span style={{ fontSize: "var(--text-xs)", color: "var(--color-neutral-400)" }}>· {compensation}</span>}
+    <article className="card" style={{ padding: "18px 20px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, flexWrap: "wrap" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 14, flex: "1 1 220px", minWidth: 0 }}>
+        <CompanyLogo company={job.company} size={40} />
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontWeight: 700, fontSize: "var(--text-sm)", color: "var(--color-neutral-950)" }}>{job.title}</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 4, flexWrap: "wrap" }}>
+            <span style={{ fontSize: "var(--text-xs)", color: "var(--color-neutral-600)", fontWeight: 500 }}>{job.company}</span>
+            {job.location && <span style={{ fontSize: "var(--text-xs)", color: "var(--color-neutral-500)" }}>{job.location}</span>}
+            {compensation && <span className="tabular-nums" style={{ fontSize: "var(--text-xs)", color: "var(--color-neutral-500)" }}>{compensation}</span>}
+          </div>
         </div>
       </div>
-      {job.applicationStatus && <StatusBadge status={job.applicationStatus} />}
-      <Link href={detailHref} style={{ fontSize: "var(--text-sm)", color: "var(--color-brand-900)", fontWeight: 600, textDecoration: "none", flexShrink: 0 }}>
-        View →
-      </Link>
-    </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        {job.applicationStatus && <StatusBadge status={job.applicationStatus} />}
+        <Link href={detailHref} className="btn btn-secondary btn-sm">
+          View <ArrowRight size={13} />
+        </Link>
+      </div>
+    </article>
   );
 }
 
-// ─── MAIN EXPORT ────────────────────────────────────────────────────
 export default function JobCard(props: JobCardProps) {
   const { variant = "default" } = props;
 

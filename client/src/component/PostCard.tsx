@@ -1,9 +1,19 @@
-import React, { useState } from 'react';
-import axios from 'axios';
-import { Heart, MessageCircle, Share2, Send, User } from 'lucide-react';
-import { toast } from 'react-toastify';
+import React, { useState } from "react";
+import axios from "axios";
+import { Heart, MessageCircle, Share2, Send } from "lucide-react";
+import { toast } from "react-toastify";
 
-export default function PostCard({ post, currentUid, currentUserName, onUpdate }: { post: any, currentUid: string, currentUserName?: string, onUpdate: () => void }) {
+export default function PostCard({
+  post,
+  currentUid,
+  currentUserName,
+  onUpdate,
+}: {
+  post: any;
+  currentUid: string;
+  currentUserName?: string;
+  onUpdate: () => void;
+}) {
   const [showComments, setShowComments] = useState(false);
   const [commentText, setCommentText] = useState("");
   const [submittingComment, setSubmittingComment] = useState(false);
@@ -16,7 +26,7 @@ export default function PostCard({ post, currentUid, currentUserName, onUpdate }
     }
     try {
       await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/api/public-space/posts/${post._id}/like`, {
-        uid: currentUid
+        uid: currentUid,
       });
       onUpdate();
     } catch (error) {
@@ -36,8 +46,8 @@ export default function PostCard({ post, currentUid, currentUserName, onUpdate }
     try {
       await axios.post(`${process.env.NEXT_PUBLIC_API_URL}/api/public-space/posts/${post._id}/comment`, {
         authorUid: currentUid,
-        authorName: currentUserName || 'User',
-        text: commentText
+        authorName: currentUserName || "User",
+        text: commentText,
       });
       setCommentText("");
       onUpdate();
@@ -49,130 +59,244 @@ export default function PostCard({ post, currentUid, currentUserName, onUpdate }
   };
 
   const handleShare = async () => {
-    const shareText = `${post.authorName} on InternArea: "${post.content}"`;
+    const shareText = `${post.authorName} on InternArea: “${post.content}”`;
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'InternArea Post', text: shareText, url: window.location.href });
+        await navigator.share({ title: "InternArea Post", text: shareText, url: window.location.href });
       } catch {}
     } else {
       navigator.clipboard.writeText(shareText);
-      toast.success('Post copied to clipboard!');
+      toast.success("Post copied to clipboard.");
     }
   };
 
   return (
-    <div className="card" style={{ padding: "20px", marginBottom: "20px" }}>
-      {/* Header */}
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
+    <article className="card" style={{ padding: "22px", marginBottom: "18px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
         {post.authorPhoto ? (
-          <img src={post.authorPhoto} alt="Author" style={{ width: 42, height: 42, borderRadius: "var(--radius-full)", objectFit: "cover", border: "1px solid var(--border-default)" }} />
+          <img
+            src={post.authorPhoto}
+            alt={post.authorName || "Author"}
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: "var(--radius-full)",
+              objectFit: "cover",
+              border: "2px solid var(--color-brand-100)",
+              flexShrink: 0,
+            }}
+          />
         ) : (
-          <div style={{ width: 42, height: 42, borderRadius: "var(--radius-full)", background: "var(--color-brand-100)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--color-brand-900)", fontWeight: 700, fontSize: 16 }}>
-            {post.authorName?.charAt(0) || 'U'}
+          <div
+            aria-hidden="true"
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: "var(--radius-full)",
+              background: "var(--color-brand-100)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: "var(--color-brand-900)",
+              fontWeight: 700,
+              fontSize: 16,
+              flexShrink: 0,
+            }}
+          >
+            {post.authorName?.charAt(0)?.toUpperCase() || "U"}
           </div>
         )}
         <div>
-          <div style={{ fontWeight: 600, fontSize: "var(--text-sm)", color: "var(--color-neutral-900)" }}>{post.authorName || "Anonymous"}</div>
-          <div style={{ fontSize: "var(--text-xs)", color: "var(--color-neutral-400)" }}>
-            {new Date(post.createdAt).toLocaleDateString("en-IN", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+          <div style={{ fontWeight: 700, fontSize: "var(--text-sm)", color: "var(--color-neutral-950)" }}>
+            {post.authorName || "Anonymous"}
+          </div>
+          <div style={{ fontSize: "var(--text-xs)", color: "var(--color-neutral-500)" }}>
+            {new Date(post.createdAt).toLocaleDateString("en-IN", {
+              month: "short",
+              day: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
           </div>
         </div>
       </div>
 
-      {/* Content */}
-      <p style={{ fontSize: "var(--text-sm)", color: "var(--color-neutral-800)", lineHeight: 1.6, marginBottom: post.mediaUrl ? 16 : 12, whiteSpace: "pre-line" }}>
+      <p
+        style={{
+          fontSize: "var(--text-sm)",
+          color: "var(--color-neutral-800)",
+          lineHeight: 1.65,
+          margin: 0,
+          marginBottom: post.mediaUrl ? 16 : 14,
+          whiteSpace: "pre-line",
+        }}
+      >
         {post.content}
       </p>
 
-      {/* Media */}
       {post.mediaUrl && (
-        <div style={{ borderRadius: "var(--radius-md)", overflow: "hidden", marginBottom: 16, border: "1px solid var(--border-subtle)", background: "var(--color-neutral-900)" }}>
-          {post.mediaType === 'video' ? (
-            <video src={post.mediaUrl} controls style={{ width: "100%", maxHeight: 400, display: "block" }} />
+        <div
+          style={{
+            borderRadius: "var(--radius-md)",
+            overflow: "hidden",
+            marginBottom: 16,
+            border: "1px solid var(--border-default)",
+            background: "var(--color-neutral-950)",
+          }}
+        >
+          {post.mediaType === "video" ? (
+            <video src={post.mediaUrl} controls preload="metadata" style={{ width: "100%", maxHeight: 420, display: "block" }} />
           ) : (
-            <img src={post.mediaUrl} alt="Post Attachment" style={{ width: "100%", maxHeight: 400, objectFit: "contain", display: "block" }} />
+            <img src={post.mediaUrl} alt="Post attachment" style={{ width: "100%", maxHeight: 420, objectFit: "contain", display: "block" }} />
           )}
         </div>
       )}
 
-      {/* Actions */}
-      <div style={{ display: "flex", alignItems: "center", gap: 20, paddingTop: 12, borderTop: "1px solid var(--border-subtle)" }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 10,
+          paddingTop: 12,
+          borderTop: "1px solid var(--border-subtle)",
+        }}
+      >
         <button
+          type="button"
           onClick={handleLike}
+          aria-pressed={isLiked}
+          aria-label={`Like post (${post.likes?.length || 0} likes)`}
           style={{
-            display: "flex", alignItems: "center", gap: 6,
-            background: "none", border: "none", cursor: "pointer",
-            fontSize: "var(--text-sm)", fontWeight: 500,
-            color: isLiked ? "var(--color-error-500)" : "var(--color-neutral-500)",
-            transition: "all 0.15s ease"
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            minHeight: 38,
+            padding: "6px 12px",
+            borderRadius: "var(--radius-full)",
+            background: isLiked ? "var(--color-error-50)" : "var(--color-neutral-50)",
+            border: `1px solid ${isLiked ? "var(--color-error-200)" : "var(--border-default)"}`,
+            cursor: "pointer",
+            fontSize: "var(--text-xs)",
+            fontWeight: 600,
+            color: isLiked ? "var(--color-error-600)" : "var(--color-neutral-700)",
           }}
         >
-          <Heart size={18} fill={isLiked ? "currentColor" : "none"} />
-          <span>{post.likes?.length || 0}</span>
+          <Heart size={15} fill={isLiked ? "currentColor" : "none"} />
+          <span className="tabular-nums">{post.likes?.length || 0}</span>
         </button>
 
         <button
+          type="button"
           onClick={() => setShowComments(!showComments)}
+          aria-expanded={showComments}
+          aria-label={`Toggle comments (${post.comments?.length || 0})`}
           style={{
-            display: "flex", alignItems: "center", gap: 6,
-            background: "none", border: "none", cursor: "pointer",
-            fontSize: "var(--text-sm)", fontWeight: 500,
-            color: "var(--color-neutral-500)",
-            transition: "all 0.15s ease"
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            minHeight: 38,
+            padding: "6px 12px",
+            borderRadius: "var(--radius-full)",
+            background: showComments ? "var(--color-brand-50)" : "var(--color-neutral-50)",
+            border: `1px solid ${showComments ? "var(--color-brand-200)" : "var(--border-default)"}`,
+            cursor: "pointer",
+            fontSize: "var(--text-xs)",
+            fontWeight: 600,
+            color: showComments ? "var(--color-brand-900)" : "var(--color-neutral-700)",
           }}
         >
-          <MessageCircle size={18} />
-          <span>{post.comments?.length || 0}</span>
+          <MessageCircle size={15} />
+          <span className="tabular-nums">{post.comments?.length || 0}</span>
         </button>
 
         <button
+          type="button"
           onClick={handleShare}
           style={{
-            display: "flex", alignItems: "center", gap: 6,
-            background: "none", border: "none", cursor: "pointer",
-            fontSize: "var(--text-sm)", fontWeight: 500,
-            color: "var(--color-neutral-500)",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            minHeight: 38,
+            padding: "6px 12px",
+            borderRadius: "var(--radius-full)",
+            background: "transparent",
+            border: "1px solid transparent",
+            cursor: "pointer",
+            fontSize: "var(--text-xs)",
+            fontWeight: 600,
+            color: "var(--color-neutral-600)",
             marginLeft: "auto",
-            transition: "all 0.15s ease"
           }}
         >
-          <Share2 size={18} />
+          <Share2 size={15} />
           <span>Share</span>
         </button>
       </div>
 
-      {/* Comments Section */}
       {showComments && (
-        <div style={{ marginTop: 16, paddingTop: 16, borderTop: "1px solid var(--border-subtle)" }}>
-          {/* Comment list */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 16 }}>
+        <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid var(--border-subtle)" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 14 }}>
             {post.comments?.length > 0 ? (
               post.comments.map((comment: any, index: number) => (
-                <div key={index} style={{ display: "flex", gap: 10, background: "var(--color-neutral-50)", padding: "10px 14px", borderRadius: "var(--radius-md)", border: "1px solid var(--border-subtle)" }}>
-                  <div style={{ width: 28, height: 28, borderRadius: "var(--radius-full)", background: "var(--color-brand-100)", color: "var(--color-brand-900)", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 12, flexShrink: 0 }}>
-                    {comment.authorName?.charAt(0) || 'U'}
+                <div
+                  key={index}
+                  style={{
+                    display: "flex",
+                    gap: 10,
+                    background: "var(--color-neutral-50)",
+                    padding: "10px 14px",
+                    borderRadius: "var(--radius-md)",
+                    border: "1px solid var(--border-subtle)",
+                  }}
+                >
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      width: 28,
+                      height: 28,
+                      borderRadius: "var(--radius-full)",
+                      background: "var(--color-brand-100)",
+                      color: "var(--color-brand-900)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontWeight: 700,
+                      fontSize: 12,
+                      flexShrink: 0,
+                    }}
+                  >
+                    {comment.authorName?.charAt(0)?.toUpperCase() || "U"}
                   </div>
                   <div>
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <span style={{ fontSize: "var(--text-xs)", fontWeight: 600, color: "var(--color-neutral-900)" }}>{comment.authorName}</span>
-                      <span style={{ fontSize: "10px", color: "var(--color-neutral-400)" }}>
-                        {comment.createdAt ? new Date(comment.createdAt).toLocaleDateString() : ''}
+                      <span style={{ fontSize: "var(--text-xs)", fontWeight: 700, color: "var(--color-neutral-900)" }}>
+                        {comment.authorName}
+                      </span>
+                      <span style={{ fontSize: "11px", color: "var(--color-neutral-500)" }}>
+                        {comment.createdAt ? new Date(comment.createdAt).toLocaleDateString() : ""}
                       </span>
                     </div>
-                    <p style={{ fontSize: "var(--text-sm)", color: "var(--color-neutral-700)", margin: "4px 0 0" }}>{comment.text}</p>
+                    <p style={{ fontSize: "var(--text-sm)", color: "var(--color-neutral-700)", margin: "4px 0 0" }}>
+                      {comment.text}
+                    </p>
                   </div>
                 </div>
               ))
             ) : (
-              <p style={{ fontSize: "var(--text-xs)", color: "var(--color-neutral-400)", textAlign: "center", margin: "8px 0" }}>No comments yet. Be the first to start the conversation!</p>
+              <p style={{ fontSize: "var(--text-xs)", color: "var(--color-neutral-500)", textAlign: "center", margin: "8px 0" }}>
+                No comments yet. Be the first to start the conversation.
+              </p>
             )}
           </div>
 
-          {/* Comment Input */}
           <form onSubmit={handleComment} style={{ display: "flex", gap: 8 }}>
+            <label htmlFor={`comment-${post._id}`} className="sr-only">
+              Write a comment
+            </label>
             <input
+              id={`comment-${post._id}`}
               type="text"
-              placeholder="Write a supportive comment..."
+              placeholder="Write a supportive comment…"
               value={commentText}
               onChange={(e) => setCommentText(e.target.value)}
               className="input input-sm"
@@ -182,13 +306,13 @@ export default function PostCard({ post, currentUid, currentUserName, onUpdate }
               type="submit"
               disabled={submittingComment || !commentText.trim()}
               className="btn btn-primary btn-sm"
-              style={{ padding: "0 14px" }}
+              aria-label="Send comment"
             >
               <Send size={14} />
             </button>
           </form>
         </div>
       )}
-    </div>
+    </article>
   );
 }
