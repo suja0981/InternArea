@@ -6,19 +6,27 @@ let isInitialized = false;
 
 try {
     const serviceAccountPath = path.join(__dirname, 'serviceAccountKey.json');
-    if (fs.existsSync(serviceAccountPath)) {
-        const serviceAccount = require(serviceAccountPath);
-        admin.initializeApp({
-            credential: admin.credential.cert(serviceAccount)
-        });
+    let serviceAccount = null;
+
+    if (process.env.FIREBASE_SERVICE_ACCOUNT) {
+        serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
+    } else if (fs.existsSync(serviceAccountPath)) {
+        serviceAccount = require(serviceAccountPath);
+    }
+
+    if (serviceAccount) {
+        if (!admin.apps.length) {
+            admin.initializeApp({
+                credential: admin.credential.cert(serviceAccount),
+            });
+        }
         isInitialized = true;
-        console.log("Firebase Admin Initialized Successfully.");
+        console.log('Firebase Admin Initialized Successfully.');
     } else {
-        console.warn("\n[WARNING] Firebase Admin SDK is NOT initialized.");
-        console.warn("Please add 'serviceAccountKey.json' to the server folder to enable Security Middlewares and Password Reset.\n");
+        console.warn('[WARNING] Firebase Admin SDK is NOT initialized (missing serviceAccountKey.json / FIREBASE_SERVICE_ACCOUNT).');
     }
 } catch (error) {
-    console.error("Firebase Admin Initialization Error:", error);
+    console.error('Firebase Admin Initialization Error:', error);
 }
 
 module.exports = { admin, isInitialized };

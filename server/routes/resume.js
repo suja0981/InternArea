@@ -3,24 +3,23 @@ const router = express.Router();
 const Razorpay = require('razorpay');
 const User = require('../models/User');
 const Resume = require('../models/Resume');
+const PaymentOrder = require('../models/PaymentOrder');
+const authMiddleware = require('../middleware/authMiddleware');
+const { generateOTP, verifyRazorpayHmac, verifyUserOtp } = require('../utils/helpers');
 
-const razorpay = new Razorpay({
-    key_id: process.env.RAZORPAY_KEY_ID || 'rzp_test_1234567890abcd',
-    key_secret: process.env.RAZORPAY_SECRET || 'dummy_secret_1234567890abcd'
-});
+const RESUME_PRICE_PAISE = 50 * 100;
 
-
-
-// Helper to generate 6-digit OTP
-const generateOTP = () => Math.floor(100000 + Math.random() * 900000).toString();
+function getRazorpayClient() {
+    const key_id = process.env.RAZORPAY_KEY_ID;
+    const key_secret = process.env.RAZORPAY_SECRET;
+    if (!key_id || !key_secret) return null;
+    return new Razorpay({ key_id, key_secret });
+}
 
 // 1. Send OTP
-router.post('/send-otp', async (req, res) => {
+router.post('/send-otp', authMiddleware, async (req, res) => {
     try {
-
-        const { uid } = req.body;
-        if (!uid) return res.status(400).json({ error: 'UID is required' });
-
+        const uid = req.user.uid;
         const user = await User.findOne({ uid });
         if (!user) return res.status(404).json({ error: 'User not found' });
 
@@ -29,109 +28,136 @@ router.post('/send-otp', async (req, res) => {
         }
 
         const otp = generateOTP();
-        user.currentOtp = otp;
-        user.otpExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes expiry
+        user.resumeOtp = otp;
+        user.resumeOtpExpiry = new Date(Date.now() + 10 * 60 * 1000);
+        user.resumeOtpAttempts = 0;
         await user.save();
 
-        // Simulate sending email
-        console.log(`\n========================================`);
-        console.log(`🔐 MOCK EMAIL OTP SENT`);
-        console.log(`To: ${user.email || 'User'}`);
-        console.log(`Subject: Resume Builder Verification Code`);
-        console.log(`Body: Your OTP for the Premium Resume Builder is: ${otp}. Do not share this with anyone.`);
-        console.log(`========================================\n`);
-
-        res.status(200).json({ message: 'OTP sent successfully to your registered email.' });
+        console.log(`[RESUME] Verification OTP generated for ${user.email || uid}: ${otp}`);
+        return res.status(200).json({ message: 'OTP sent successfully to your registered email.' });
     } catch (error) {
-        console.error("Send OTP Error:", error);
-        res.status(500).json({ error: 'Failed to send OTP' });
+        console.error('Send OTP Error:', error);
+        return res.status(500).json({ error: 'Failed to send OTP' });
     }
 });
 
 // 2. Verify OTP & Create Order
-router.post('/verify-and-order', async (req, res) => {
+router.post('/verify-and-order', authMiddleware, async (req, res) => {
     try {
-        const { uid, otp } = req.body;
+        const razorpay = getRazorpayClient();
+        if (!razorpay) {
+            return res.status(503).json({ error: 'Payment gateway is not configured.' });
+        }
+
+        const uid = req.user.uid;
+        const { otp } = req.body;
         const user = await User.findOne({ uid });
 
-        if (!user || user.currentOtp !== otp) {
-            return res.status(400).json({ error: 'Invalid OTP or expired session.' });
+        if (!user || user.plan === 'Free') {
+            return res.status(403).json({ error: 'Resume Builder requires a Bronze, Silver, or Gold plan.' });
         }
 
-        if (!user.otpExpiry || new Date() > user.otpExpiry) {
-            user.currentOtp = undefined;
-            user.otpExpiry = undefined;
-            await user.save();
-            return res.status(400).json({ error: 'OTP has expired. Please request a new one.' });
+        const check = await verifyUserOtp(user, 'resume', otp);
+        if (!check.ok) {
+            return res.status(check.status).json({ error: check.error });
         }
 
-        // Clear OTP after successful verification
-        user.currentOtp = undefined;
-        user.otpExpiry = undefined;
-        await user.save();
-
-        // Create Razorpay Order for ₹50
-        const options = {
-            amount: 50 * 100, // 50 INR in paise
+        const order = await razorpay.orders.create({
+            amount: RESUME_PRICE_PAISE,
             currency: 'INR',
-            receipt: `resume_order_${Date.now()}`
-        };
+            receipt: `resume_${uid.slice(0, 8)}_${Date.now()}`,
+            notes: { uid, purpose: 'resume' },
+        });
 
-        const order = await razorpay.orders.create(options);
-        res.status(200).json({ message: 'OTP verified', order });
+        await PaymentOrder.create({
+            orderId: order.id,
+            uid,
+            purpose: 'resume',
+            amount: RESUME_PRICE_PAISE,
+            status: 'created',
+        });
+
+        return res.status(200).json({ message: 'OTP verified', order });
     } catch (error) {
-        console.error("Verify OTP Error:", error);
-        res.status(500).json({ error: 'Failed to verify OTP' });
+        console.error('Verify OTP Error:', error);
+        return res.status(500).json({ error: 'Failed to verify OTP' });
     }
 });
 
 // 3. Verify Payment & Save Resume
-router.post('/verify-payment', async (req, res) => {
+router.post('/verify-payment', authMiddleware, async (req, res) => {
     try {
-        const { razorpay_order_id, razorpay_payment_id, razorpay_signature, uid, resumeData } = req.body;
-
-        // ── Signature Verification ──────────────────────────────────────────
-        const crypto = require('crypto');
-        const body = razorpay_order_id + "|" + razorpay_payment_id;
-        const expectedSignature = crypto
-            .createHmac('sha256', process.env.RAZORPAY_SECRET)
-            .update(body)
-            .digest('hex');
-        
-        if (expectedSignature !== razorpay_signature) {
-            return res.status(400).json({ error: 'Payment signature verification failed. Possible tampering detected.' });
+        const secret = process.env.RAZORPAY_SECRET;
+        if (!secret) {
+            return res.status(503).json({ error: 'Payment gateway is not configured.' });
         }
-        // ────────────────────────────────────────────────────────────────────
 
-        // Create Resume
-        const newResume = new Resume({
-            uid,
-            ...resumeData
-        });
-        await newResume.save();
+        const uid = req.user.uid;
+        const { razorpay_order_id, razorpay_payment_id, razorpay_signature, resumeData } = req.body;
+        if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+            return res.status(400).json({ error: 'Missing required payment fields.' });
+        }
 
-        // Link to User
+        if (!verifyRazorpayHmac(razorpay_order_id, razorpay_payment_id, razorpay_signature, secret)) {
+            return res.status(400).json({ error: 'Payment signature verification failed.' });
+        }
+
+        if (!resumeData || !resumeData.fullName || !resumeData.email || !resumeData.phone) {
+            return res.status(400).json({ error: 'Missing required resume fields.' });
+        }
+
+        const orderDoc = await PaymentOrder.findOneAndUpdate(
+            { orderId: razorpay_order_id, uid, purpose: 'resume', status: 'created' },
+            { $set: { status: 'paid', paymentId: razorpay_payment_id } },
+            { new: true }
+        );
+        if (!orderDoc || orderDoc.amount !== RESUME_PRICE_PAISE) {
+            return res.status(400).json({ error: 'Order not found or payment already verified.' });
+        }
+
         const user = await User.findOne({ uid });
         if (!user) return res.status(404).json({ error: 'User not found' });
-        user.resumeId = newResume._id;
+
+        const savedResume = await Resume.findOneAndUpdate(
+            { uid },
+            {
+                uid,
+                fullName: resumeData.fullName,
+                email: resumeData.email,
+                phone: resumeData.phone,
+                qualifications: resumeData.qualifications,
+                experience: resumeData.experience,
+                personalInfo: resumeData.personalInfo,
+                photoUrl: resumeData.photoUrl || '',
+            },
+            { upsert: true, new: true, runValidators: true }
+        );
+
+        user.resumeId = savedResume._id;
         await user.save();
 
-        res.status(200).json({ message: 'Resume created successfully!', resume: newResume });
+        return res.status(200).json({ message: 'Resume created successfully!', resume: savedResume });
     } catch (error) {
-        console.error("Payment Verification Error:", error);
-        res.status(500).json({ error: 'Failed to create resume after payment' });
+        if (error && error.code === 11000) {
+            return res.status(409).json({ error: 'This payment has already been processed.' });
+        }
+        console.error('Payment Verification Error:', error);
+        return res.status(500).json({ error: 'Failed to create resume after payment' });
     }
 });
 
-// 4. Fetch User Resume
-router.get('/:uid', async (req, res) => {
+// 4. Fetch User Resume (owner only)
+router.get('/:uid', authMiddleware, async (req, res) => {
     try {
+        if (req.user.uid !== req.params.uid) {
+            return res.status(403).json({ error: 'Forbidden: You can only view your own resume.' });
+        }
         const resume = await Resume.findOne({ uid: req.params.uid });
         if (!resume) return res.status(404).json({ error: 'Resume not found' });
-        res.status(200).json(resume);
+        return res.status(200).json(resume);
     } catch (error) {
-        console.error("Fetch Resume Error:", error);
-        res.status(500).json({ error: 'Server error' });
+        console.error('Fetch Resume Error:', error);
+        return res.status(500).json({ error: 'Server error' });
     }
 });
 

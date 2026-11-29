@@ -11,6 +11,7 @@ const adminMiddleware = (req, res, next) => {
         if (!decoded.isAdmin) {
             return res.status(403).json({ error: 'Forbidden: Not an admin.' });
         }
+        req.admin = decoded;
         next();
     } catch (err) {
         return res.status(401).json({ error: 'Unauthorized: Invalid or expired token.' });

@@ -5,17 +5,21 @@ const userSchema = new mongoose.Schema({
     displayName: { type: String, default: 'Anonymous User' },
     email: { type: String },
     photoURL: { type: String },
-    friends: [{ type: String }], // Array of UIDs
+    friends: [{ type: String }],
     postCountToday: { type: Number, default: 0 },
     lastPostDate: { type: Date, default: Date.now },
     plan: { type: String, enum: ['Free', 'Bronze', 'Silver', 'Gold'], default: 'Free' },
     applicationsThisMonth: { type: Number, default: 0 },
     planStartDate: { type: Date, default: Date.now },
     lastApplicationDate: { type: Date },
+    lastApplicationMonth: { type: String },
     resumeId: { type: mongoose.Schema.Types.ObjectId, ref: 'Resume' },
-    currentOtp: { type: String },
-    langOtp: { type: String },
-    otpExpiry: { type: Date },        // OTP expires after 10 minutes
+    loginOtp: { type: String },
+    loginOtpExpiry: { type: Date },
+    loginOtpAttempts: { type: Number, default: 0 },
+    resumeOtp: { type: String },
+    resumeOtpExpiry: { type: Date },
+    resumeOtpAttempts: { type: Number, default: 0 },
 }, { timestamps: true });
 
 module.exports = mongoose.model('User', userSchema);
