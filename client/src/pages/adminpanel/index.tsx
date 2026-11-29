@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from "react";
 import {
   Briefcase,
   FileText,
@@ -6,116 +6,109 @@ import {
   Users,
   BarChart,
   Settings,
-  TrendingUp,
   ArrowRight,
-  Shield,
-  Layers,
-  Sparkles
-} from 'lucide-react';
-import Link from 'next/link';
-import AdminLayout from '@/component/AdminLayout';
-import Head from 'next/head';
+} from "lucide-react";
+import Link from "next/link";
+import axios from "axios";
+import AdminLayout from "@/component/AdminLayout";
+import Head from "next/head";
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState([
-    { label: 'Total Applications', value: '...', icon: <FileText size={22} />, color: 'var(--color-brand-900)', bg: 'var(--color-brand-100)' },
-    { label: 'Active Jobs',        value: '...', icon: <Briefcase size={22} />, color: 'var(--color-success-700)', bg: 'var(--color-success-50)' },
-    { label: 'Active Internships', value: '...', icon: <Send size={22} />,      color: 'var(--color-accent-700)', bg: 'var(--color-accent-100)' },
-    { label: 'Registered Users',   value: '...', icon: <Users size={22} />,     color: 'var(--color-neutral-800)', bg: 'var(--color-neutral-100)' },
+    { label: "Total Applications", value: "…", icon: <FileText size={20} />, color: "var(--color-brand-900)", bg: "var(--color-brand-50)" },
+    { label: "Active Jobs",        value: "…", icon: <Briefcase size={20} />, color: "var(--color-success-700)", bg: "var(--color-success-50)" },
+    { label: "Active Internships", value: "…", icon: <Send size={20} />,      color: "var(--color-accent-600)", bg: "var(--color-accent-50)" },
+    { label: "Registered Users",   value: "…", icon: <Users size={20} />,     color: "var(--color-neutral-900)", bg: "var(--color-neutral-100)" },
   ]);
 
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const token = typeof window !== 'undefined' ? localStorage.getItem('adminToken') : null;
-        const headers: Record<string, string> = token ? { 'x-admin-token': token } : {};
-        const [appsRes, jobsRes, internshipsRes, usersRes] = await Promise.all([
-          fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/application`),
-          fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/job`),
-          fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/internship`),
-          fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/users`, { headers }),
-        ]);
-        const [apps, jobs, internships, users] = await Promise.all([
-          appsRes.json(), jobsRes.json(), internshipsRes.json(), usersRes.json()
-        ]);
+        const token = typeof window !== "undefined" ? localStorage.getItem("adminToken") : null;
+        if (!token) return;
+        const res = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}/api/admin/stats`, {
+          headers: { "x-admin-token": token },
+        });
+        const s = res.data || {};
         setStats([
-          { label: 'Total Applications', value: Array.isArray(apps) ? apps.length.toString() : '0', icon: <FileText size={22} />, color: 'var(--color-brand-900)', bg: 'var(--color-brand-100)' },
-          { label: 'Active Jobs',        value: Array.isArray(jobs) ? jobs.length.toString() : '0', icon: <Briefcase size={22} />, color: 'var(--color-success-700)', bg: 'var(--color-success-50)' },
-          { label: 'Active Internships', value: Array.isArray(internships) ? internships.length.toString() : '0', icon: <Send size={22} />, color: 'var(--color-accent-700)', bg: 'var(--color-accent-100)' },
-          { label: 'Registered Users',   value: Array.isArray(users) ? users.length.toString() : '0', icon: <Users size={22} />, color: 'var(--color-neutral-800)', bg: 'var(--color-neutral-100)' },
+          { label: "Total Applications", value: String(s.totalApplications ?? 0), icon: <FileText size={20} />, color: "var(--color-brand-900)", bg: "var(--color-brand-50)" },
+          { label: "Active Jobs",        value: String(s.totalJobs ?? 0),        icon: <Briefcase size={20} />, color: "var(--color-success-700)", bg: "var(--color-success-50)" },
+          { label: "Active Internships", value: String(s.totalInternships ?? 0), icon: <Send size={20} />, color: "var(--color-accent-600)", bg: "var(--color-accent-50)" },
+          { label: "Registered Users",   value: String(s.totalUsers ?? 0),       icon: <Users size={20} />, color: "var(--color-neutral-900)", bg: "var(--color-neutral-100)" },
         ]);
-      } catch (e) { console.error('Failed to fetch stats', e); }
+      } catch (e) {
+        console.error("Failed to fetch stats", e);
+      }
     };
     fetchStats();
   }, []);
 
   const quickActions = [
     {
-      title: 'Review Applications',
-      description: 'Accept, reject or shortlist pending candidate applications.',
-      icon: <FileText size={22} />,
-      link: '/applications',
-      badge: 'Priority'
+      title: "Review Applications",
+      description: "Approve, reject, or inspect pending candidate submissions.",
+      icon: <FileText size={20} />,
+      link: "/applications",
+      badge: "Priority",
     },
     {
-      title: 'Post New Job',
-      description: 'Create and publish full-time, hybrid, or remote job vacancies.',
-      icon: <Briefcase size={22} />,
-      link: '/postjob',
-      badge: 'Action'
+      title: "Post New Job",
+      description: "Create and publish full-time, hybrid, or remote job vacancies.",
+      icon: <Briefcase size={20} />,
+      link: "/postjob",
+      badge: "Publish",
     },
     {
-      title: 'Post Internship',
-      description: 'Open internship positions for college students & freshers.',
-      icon: <Send size={22} />,
-      link: '/postinternship',
-      badge: 'Action'
+      title: "Post Internship",
+      description: "Open internship opportunities for students & fresh graduates.",
+      icon: <Send size={20} />,
+      link: "/postinternship",
+      badge: "Publish",
     },
     {
-      title: 'Manage Platform Users',
-      description: 'Review registered accounts, subscription tiers, and activity.',
-      icon: <Users size={22} />,
-      link: '/users',
-      badge: 'System'
+      title: "Manage Platform Users",
+      description: "Review registered accounts, subscription tiers, and activity.",
+      icon: <Users size={20} />,
+      link: "/users",
+      badge: "Directory",
     },
     {
-      title: 'Analytics & Insights',
-      description: 'Visual metrics on applications, success rates, and user growth.',
-      icon: <BarChart size={22} />,
-      link: '/analytics',
-      badge: 'Report'
+      title: "Analytics & Insights",
+      description: "Inspect application funnel conversion and opportunity ratios.",
+      icon: <BarChart size={20} />,
+      link: "/analytics",
+      badge: "Metrics",
     },
     {
-      title: 'System Settings',
-      description: 'Configure security parameters, contact emails, and limits.',
-      icon: <Settings size={22} />,
-      link: '/settings',
-      badge: 'Config'
+      title: "System Settings",
+      description: "Configure platform identity, subscription limits, and alerts.",
+      icon: <Settings size={20} />,
+      link: "/settings",
+      badge: "Config",
     },
   ];
 
   return (
     <>
       <Head>
-        <title>Admin Dashboard — InternArea</title>
+        <title>Admin Dashboard | InternArea</title>
       </Head>
 
       <AdminLayout
         title="Admin Control Center"
         subtitle="Manage jobs, internships, candidate applications, and platform operations."
       >
-        {/* Metric Cards */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 20, marginBottom: 32 }} className="admin-stats-grid">
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 16, marginBottom: 28 }} className="admin-stats-grid">
           {stats.map((stat, index) => (
-            <div key={index} className="card" style={{ padding: "24px", display: "flex", alignItems: "center", gap: 16 }}>
-              <div style={{ width: 48, height: 48, borderRadius: "var(--radius-md)", background: stat.bg, color: stat.color, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+            <div key={index} className="card" style={{ padding: "20px", display: "flex", alignItems: "center", gap: 14 }}>
+              <div style={{ width: 46, height: 46, borderRadius: "var(--radius-md)", background: stat.bg, color: stat.color, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                 {stat.icon}
               </div>
               <div>
-                <div style={{ fontSize: "var(--text-2xl)", fontWeight: 800, color: "var(--color-neutral-900)", lineHeight: 1.1 }}>
+                <div className="tabular-nums" style={{ fontSize: "var(--text-2xl)", fontWeight: 800, color: "var(--color-neutral-950)", lineHeight: 1.1 }}>
                   {stat.value}
                 </div>
-                <div style={{ fontSize: "var(--text-xs)", color: "var(--color-neutral-500)", fontWeight: 500, marginTop: 4 }}>
+                <div style={{ fontSize: "var(--text-xs)", color: "var(--color-neutral-500)", fontWeight: 600, marginTop: 4 }}>
                   {stat.label}
                 </div>
               </div>
@@ -123,60 +116,46 @@ export default function AdminDashboard() {
           ))}
         </div>
 
-        {/* Section title */}
-        <div style={{ marginBottom: 16 }}>
-          <h2 style={{ fontSize: "var(--text-lg)", fontWeight: 700, color: "var(--color-neutral-900)", margin: 0 }}>Management Hub</h2>
-          <p style={{ fontSize: "var(--text-xs)", color: "var(--color-neutral-500)", margin: "4px 0 0" }}>Select an operational module to execute administrator tasks.</p>
+        <div style={{ marginBottom: 14 }}>
+          <h2 style={{ fontSize: "var(--text-lg)", fontWeight: 700, color: "var(--color-neutral-950)", margin: 0 }}>
+            Management Hub
+          </h2>
+          <p style={{ fontSize: "var(--text-xs)", color: "var(--color-neutral-500)", margin: "4px 0 0" }}>
+            Select an operational module to perform administrator tasks.
+          </p>
         </div>
 
-        {/* Quick Actions Grid */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 20 }} className="admin-actions-grid">
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 16 }} className="admin-actions-grid">
           {quickActions.map((item, index) => (
-            <Link
-              key={index}
-              href={item.link}
-              style={{ textDecoration: "none" }}
-            >
+            <Link key={index} href={item.link} style={{ textDecoration: "none" }}>
               <div
                 className="card"
                 style={{
-                  padding: "24px",
+                  padding: "22px",
                   height: "100%",
                   display: "flex",
                   flexDirection: "column",
                   justifyContent: "space-between",
-                  transition: "all 0.18s ease",
-                  cursor: "pointer"
-                }}
-                onMouseEnter={e => {
-                  (e.currentTarget as HTMLElement).style.transform = "translateY(-4px)";
-                  (e.currentTarget as HTMLElement).style.borderColor = "var(--color-brand-400)";
-                  (e.currentTarget as HTMLElement).style.boxShadow = "var(--shadow-md)";
-                }}
-                onMouseLeave={e => {
-                  (e.currentTarget as HTMLElement).style.transform = "translateY(0)";
-                  (e.currentTarget as HTMLElement).style.borderColor = "var(--border-default)";
-                  (e.currentTarget as HTMLElement).style.boxShadow = "var(--shadow-xs)";
                 }}
               >
                 <div>
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
-                    <div style={{ width: 44, height: 44, borderRadius: "var(--radius-md)", background: "var(--color-brand-100)", color: "var(--color-brand-900)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+                    <div style={{ width: 42, height: 42, borderRadius: "var(--radius-md)", background: "var(--color-brand-50)", border: "1px solid var(--color-brand-200)", color: "var(--color-brand-700)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                       {item.icon}
                     </div>
-                    <span style={{ fontSize: "10px", fontWeight: 700, padding: "2px 8px", borderRadius: "var(--radius-full)", background: "var(--color-neutral-100)", color: "var(--color-neutral-600)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", fontWeight: 700, padding: "3px 8px", borderRadius: "var(--radius-full)", background: "var(--color-neutral-100)", color: "var(--color-neutral-700)" }}>
                       {item.badge}
                     </span>
                   </div>
-                  <h3 style={{ fontSize: "var(--text-md)", fontWeight: 700, color: "var(--color-neutral-900)", marginBottom: 6 }}>
+                  <h3 style={{ fontSize: "var(--text-md)", fontWeight: 700, color: "var(--color-neutral-950)", marginBottom: 6 }}>
                     {item.title}
                   </h3>
-                  <p style={{ fontSize: "var(--text-xs)", color: "var(--color-neutral-500)", lineHeight: 1.6, margin: 0 }}>
+                  <p style={{ fontSize: "var(--text-xs)", color: "var(--color-neutral-600)", lineHeight: 1.6, margin: 0 }}>
                     {item.description}
                   </p>
                 </div>
 
-                <div style={{ marginTop: 20, display: "flex", alignItems: "center", gap: 6, fontSize: "var(--text-xs)", fontWeight: 600, color: "var(--color-brand-900)" }}>
+                <div style={{ marginTop: 18, display: "flex", alignItems: "center", gap: 6, fontSize: "var(--text-xs)", fontWeight: 700, color: "var(--color-brand-900)" }}>
                   Open Module <ArrowRight size={14} />
                 </div>
               </div>
