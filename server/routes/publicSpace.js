@@ -2,122 +2,132 @@ const express = require('express');
 const router = express.Router();
 const Post = require('../models/Post');
 const User = require('../models/User');
+const authMiddleware = require('../middleware/authMiddleware');
+const { isSameIstDay } = require('../utils/helpers');
 
-const isSameDay = (d1, d2) => {
-  const options = { timeZone: 'Asia/Kolkata', year: 'numeric', month: 'numeric', day: 'numeric' };
-  const d1Str = new Date(d1).toLocaleString('en-US', options);
-  const d2Str = new Date(d2).toLocaleString('en-US', options);
-  return d1Str === d2Str;
-}
-
-// Get all posts
+// Get feed posts (bounded)
 router.get('/posts', async (req, res) => {
     try {
-        const posts = await Post.find().sort({ createdAt: -1 });
-        res.status(200).json(posts);
+        const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 100);
+        const posts = await Post.find().sort({ createdAt: -1 }).limit(limit);
+        return res.status(200).json(posts);
     } catch (error) {
         console.error(error);
-        res.status(500).json({ error: 'Server error' });
+        return res.status(500).json({ error: 'Server error' });
     }
 });
 
-// Create a post
-router.post('/posts', async (req, res) => {
+// Create a post (authenticated, atomic daily friend quota)
+router.post('/posts', authMiddleware, async (req, res) => {
+    const authorUid = req.user.uid;
+    let reserved = false;
+
     try {
-        const { authorUid, content, mediaUrl, mediaType } = req.body;
-        if (!authorUid || !content) return res.status(400).json({ error: 'Author and content required' });
+        const { content, mediaUrl, mediaType } = req.body;
+        if (!content || !String(content).trim()) {
+            return res.status(400).json({ error: 'Post content is required' });
+        }
 
         const user = await User.findOne({ uid: authorUid });
         if (!user) return res.status(404).json({ error: 'User not found. Please login first.' });
 
-        // Reset post count if it's a new day
-        const today = new Date();
-        if (!user.lastPostDate || !isSameDay(user.lastPostDate, today)) {
-            user.postCountToday = 0;
-            user.lastPostDate = today;
-        }
-
         const friendCount = user.friends.length;
-        let limit = 0;
-        if (friendCount === 0) limit = 0;
-        else if (friendCount === 1) limit = 1;
-        else if (friendCount >= 2 && friendCount <= 10) limit = 2;
-        else limit = Infinity; // > 10 friends: unlimited
-
+        const limit = friendCount === 0 ? 0 : friendCount === 1 ? 1 : friendCount <= 10 ? 2 : Infinity;
         if (limit === 0) {
-            return res.status(403).json({ 
-                error: 'You need at least 1 friend to post. Add friends to unlock posting!' 
+            return res.status(403).json({
+                error: 'You need at least 1 friend to post. Add friends to unlock posting!',
             });
         }
 
-        if (user.postCountToday >= limit && limit !== Infinity) {
-            return res.status(403).json({ 
-                error: `Daily limit reached. You have ${friendCount} friend(s), allowing ${limit} post(s) per day. Come back tomorrow or add more friends!` 
-            });
+        const today = new Date();
+        if (!user.lastPostDate || !isSameIstDay(user.lastPostDate, today)) {
+            await User.updateOne(
+                { uid: authorUid, lastPostDate: user.lastPostDate ?? null },
+                { $set: { postCountToday: 0, lastPostDate: today } }
+            );
         }
 
-        const newPost = new Post({
+        const limitFilter = limit === Infinity ? {} : { postCountToday: { $lt: limit } };
+        const updatedUser = await User.findOneAndUpdate(
+            { uid: authorUid, ...limitFilter },
+            { $inc: { postCountToday: 1 }, $set: { lastPostDate: today } },
+            { new: true }
+        );
+
+        if (!updatedUser) {
+            return res.status(403).json({
+                error: `Daily limit reached. You have ${friendCount} friend(s), allowing ${limit} post(s) per day. Come back tomorrow or add more friends!`,
+            });
+        }
+        reserved = true;
+
+        const newPost = await Post.create({
             authorUid,
             authorName: user.displayName,
             authorPhoto: user.photoURL,
-            content,
-            mediaUrl,
-            mediaType
+            content: String(content).trim(),
+            mediaUrl: mediaUrl || '',
+            mediaType: mediaType || 'none',
         });
-        await newPost.save();
 
-        user.postCountToday += 1;
-        await user.save();
-
-        res.status(201).json(newPost);
+        return res.status(201).json(newPost);
     } catch (error) {
-        console.error(error);
-        res.status(500).json({ error: 'Server error' });
-    }
-});
-
-// Like a post
-router.post('/posts/:id/like', async (req, res) => {
-    try {
-        const { uid } = req.body;
-        if (!uid) return res.status(400).json({ error: 'UID is required to like a post' });
-        const post = await Post.findById(req.params.id);
-        if (!post) return res.status(404).json({ error: 'Post not found' });
-
-        const likeIndex = post.likes.indexOf(uid);
-        if (likeIndex === -1) {
-            post.likes.push(uid);
-        } else {
-            post.likes.splice(likeIndex, 1);
+        if (reserved) {
+            await User.updateOne({ uid: authorUid, postCountToday: { $gt: 0 } }, { $inc: { postCountToday: -1 } }).catch(() => {});
         }
-        await post.save();
-        res.status(200).json(post);
-    } catch (error) {
         console.error(error);
-        res.status(500).json({ error: 'Server error' });
+        return res.status(500).json({ error: 'Server error' });
     }
 });
 
-// Comment on a post
-router.post('/posts/:id/comment', async (req, res) => {
+// Like / unlike a post (authenticated, atomic)
+router.post('/posts/:id/like', authMiddleware, async (req, res) => {
     try {
-        const { authorUid, authorName, text } = req.body;
-        if (!authorUid) return res.status(400).json({ error: 'Author UID is required' });
-        if (!text || !text.trim()) return res.status(400).json({ error: 'Comment text cannot be empty' });
+        const uid = req.user.uid;
         const post = await Post.findById(req.params.id);
         if (!post) return res.status(404).json({ error: 'Post not found' });
 
-        post.comments.push({
-            authorUid,
-            authorName,
-            text,
-            createdAt: new Date()
-        });
-        await post.save();
-        res.status(200).json(post);
+        const update = post.likes.includes(uid)
+            ? { $pull: { likes: uid } }
+            : { $addToSet: { likes: uid } };
+
+        const updated = await Post.findByIdAndUpdate(req.params.id, update, { new: true });
+        return res.status(200).json(updated);
     } catch (error) {
         console.error(error);
-        res.status(500).json({ error: 'Server error' });
+        return res.status(500).json({ error: 'Server error' });
+    }
+});
+
+// Comment on a post (authenticated)
+router.post('/posts/:id/comment', authMiddleware, async (req, res) => {
+    try {
+        const authorUid = req.user.uid;
+        const { authorName, text } = req.body;
+        if (!text || !String(text).trim()) {
+            return res.status(400).json({ error: 'Comment text cannot be empty' });
+        }
+
+        const updated = await Post.findByIdAndUpdate(
+            req.params.id,
+            {
+                $push: {
+                    comments: {
+                        authorUid,
+                        authorName: authorName || req.user.name || 'User',
+                        text: String(text).trim(),
+                        createdAt: new Date(),
+                    },
+                },
+            },
+            { new: true }
+        );
+
+        if (!updated) return res.status(404).json({ error: 'Post not found' });
+        return res.status(200).json(updated);
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ error: 'Server error' });
     }
 });
 

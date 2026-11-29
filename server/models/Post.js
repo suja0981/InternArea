@@ -7,7 +7,7 @@ const postSchema = new mongoose.Schema({
     content: { type: String, required: true },
     mediaUrl: { type: String },
     mediaType: { type: String, enum: ['image', 'video', 'none'], default: 'none' },
-    likes: [{ type: String }], // Array of UIDs
+    likes: [{ type: String }],
     comments: [{
         authorUid: String,
         authorName: String,
@@ -15,5 +15,7 @@ const postSchema = new mongoose.Schema({
         createdAt: { type: Date, default: Date.now }
     }],
 }, { timestamps: true });
+
+postSchema.index({ createdAt: -1 });
 
 module.exports = mongoose.model('Post', postSchema);

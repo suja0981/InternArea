@@ -18,4 +18,7 @@ const ApplicationSchema = new mongoose.Schema({
     Application: Object,
 }, { timestamps: true });
 
+ApplicationSchema.index({ 'user.uid': 1, createdAt: -1 });
+ApplicationSchema.index({ status: 1, createdAt: -1 });
+
 module.exports = mongoose.model("Application", ApplicationSchema);

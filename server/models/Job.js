@@ -9,6 +9,7 @@ const JobSchema = new mongoose.Schema({
     aboutJob: String,
     whoCanApply: String,
     perks: Array,
+    numberOfOpening: String,
     Experience: String,
     AdditionalInfo: String,
     CTC: String,
@@ -18,4 +19,7 @@ const JobSchema = new mongoose.Schema({
         default: Date.now
     },
 });
+
+JobSchema.index({ createdAt: -1 });
+
 module.exports = mongoose.model('Job', JobSchema);
